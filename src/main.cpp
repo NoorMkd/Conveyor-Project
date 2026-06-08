@@ -109,20 +109,6 @@ bool hasStable    = false;
 //  ADS1115 CURRENT SENSING (SCT-013-000V, diff A0/A1)
 //  SCT-013-000V: 30 A peak → 1 V peak
 //  ADS1115 GAIN_TWO: ±2.048 V
-// =============================================================
-// Adafruit_ADS1115 ads;
-// //const float       CURRENT_CAL    = 30.0f * (2.048f / 65536.0f);
-// //const float CURRENT_CAL = 30.0f / 32768.0f;  // 30A per 1V, ADS1115 GAIN_TWO: 1LSB = 2.048/32768 V
-// bool              adsReady       = false;
-// float             latestCurrentA = 0.0f;
-// float             adsRawSumSq    = 0.0f;
-// int               adsSampleCount = 0;
-// unsigned long     adsWindowStart = 0;
-// const unsigned long ADS_WINDOW_MS = 200;   // 10 cycles @ 50 Hz
-
-// Adafruit_ADS1115 ads;
-// bool    adsReady       = false;
-// float   latestCurrentA = 0.0f;
 
 Adafruit_ADS1115 ads;
 
@@ -205,20 +191,7 @@ enum SeqState { IDLE, WAIT_S2, WAIT_S1 };
 SeqState      seqState        = IDLE;
 unsigned long sequenceStartMs = 0;
 
-// =============================================================
-//  ISRs — kept minimal, only record timestamp and set flag
-// =============================================================
-// void IRAM_ATTR isrSensor1() {
-//   s1State   = (digitalRead(SENSOR1_PIN) == DETECTED_LEVEL);
-//   s1Changed = true;
-//   if (s1State) s1NewDetect = true;
-// }
 
-// void IRAM_ATTR isrSensor2() {
-//   s2State   = (digitalRead(SENSOR2_PIN) == DETECTED_LEVEL);
-//   s2Changed = true;
-//   if (s2State) s2NewDetect = true;
-// }
 
 void IRAM_ATTR isrSensor1() {
   unsigned long t = micros();
@@ -235,22 +208,7 @@ void IRAM_ATTR isrSensor2() {
   s2NewDetect = true;
   s2Changed   = true;
 }
-// void IRAM_ATTR isrSensor1() {
-//   unsigned long t = micros();
-//   if (t - s1DetectMicros < 50000UL) return; // 50ms debounce
-//   s1DetectMicros = t;
-//   s1State   = (digitalRead(SENSOR1_PIN) == DETECTED_LEVEL);
-//   s1Changed = true;
-//   if (s1State) s1NewDetect = true;
-// }
-// void IRAM_ATTR isrSensor2() {
-//   unsigned long t = micros();
-//   if (t - s2DetectMicros < 50000UL) return; // 50ms debounce
-//   s2DetectMicros = t;
-//   s2State   = (digitalRead(SENSOR2_PIN) == DETECTED_LEVEL);
-//   s2Changed = true;
-//   if (s2State) s2NewDetect = true;
-// }
+
 // =============================================================
 //  TEMPERATURE STABILITY CHECK
 // =============================================================
@@ -291,22 +249,7 @@ void vfdWriteCmd(uint16_t cmd) {
     Serial.printf("[VFD] cmd %u → FAILED (err=0x%02X)\n", cmd, res);
 }
 
-// Start: write frequency first, then send RUN
-// void vfdStart() {
-//   vfdWriteCmd(VFD_CMD_RUN);        // start at whatever freq is (0)
-//   motorOn = true;
-//   Serial.println("[VFD] START — motor running at 0 Hz, use increase to ramp up");
-// }
 
-// // Stop: send STOP command, reset freq to default for next start
-// void vfdStop() {
-//   vfdWriteFreq(15.0f);              // bring frequency to 15.0f first
-//   delay(100);
-//   vfdWriteCmd(VFD_CMD_STOP);       // then stop
-//   motorOn      = false;
-//   targetFreqHz = 15.0f;             // ← was 25, now 15.0f
-//   Serial.println("[VFD] STOP — freq at 15.0 Hz");
-// }
 
 void vfdStart() {
   vfdWriteFreq(targetFreqHz);
@@ -470,10 +413,6 @@ void publishData(const char* eventType,
     doc["current"] = serialized(curStr);  // serialized() tells ArduinoJson: raw value, no quotes
 }
 
-    //  if (latestCurrentA >= 0.0f) {
-  //   float cur = roundf(latestCurrentA * 10.0f) / 10.0f;
-  //   doc["current"] = cur;
-  // }
   if (motorOn) {
     doc["freq_hz"]   = roundf(targetFreqHz * 10.0f) / 10.0f;
     doc["speed_rpm"] = roundf((targetFreqHz / 50.0f) * 68.0f);
@@ -511,37 +450,7 @@ void setup() {
   ads.setDataRate(RATE_ADS1115_475SPS);
 
   Serial.println("Test SCT013-030A/1V + ADS1115 + ESP32");
-  // // I2C + ADS1115
-  // Wire.begin();
-  // Serial.println("[I2C] Scanning...");
-  // int i2cFound = 0;
-  // for (uint8_t addr = 1; addr < 127; addr++) {
-  //   Wire.beginTransmission(addr);
-  //   if (Wire.endTransmission() == 0) {
-  //     Serial.printf("[I2C] device at 0x%02X\n", addr);
-  //     i2cFound++;
-  //   }
-  // }
-  // Serial.printf("[I2C] %d device(s) found\n", i2cFound);
-
-  // adsReady = ads.begin(0x48);
-  // if (!adsReady) {
-  //   Serial.println("[ADS] init FAILED — check SDA=GPIO21 SCL=GPIO22 ADDR=GND");
-  // } else {
-  //   ads.setGain(GAIN_TWO);
-  //   ads.startADCReading(ADS1X15_REG_CONFIG_MUX_DIFF_0_1, true);
-  //   adsWindowStart = millis();
-  //   Serial.println("[ADS] ADS1115 ready — continuous diff A0-A1");
-  // }
-
-  // adsReady = ads.begin(0x48);
-  // if (adsReady) {
-  //   ads.setGain(GAIN_TWO);
-  //   Serial.println("[ADS] ready");
-  // } else {
-  //   Serial.println("[ADS] FAILED");
-  // }
-
+ 
 
   // RS-485
   pinMode(RS485_DE_RE_PIN, OUTPUT);
@@ -719,113 +628,7 @@ void loop() {
     }
   }
 
-  // // ── 6. Item detection ────────────────────────────────────
-  // if (s1NewDetect) {
-  //   s1NewDetect = false;
-  //   // Confirm pin is actually HIGH (not a ghost RISING edge)
-  //   if (digitalRead(SENSOR1_PIN) == HIGH) {
-  //     switch (seqState) {
-  //       case IDLE:
-  //         seqState        = WAIT_S2;       // S1 first → wait for S2
-  //         sequenceStartMs = now;
-  //         break;
-  //       case WAIT_S1:                       // S2 was first → S2→S1 complete
-  //         if (now - sequenceStartMs >= 20) {
-  //           itemCount++;                    // ← UNCOMMENTED, counts both directions
-  //           seqState = IDLE;
-  //           Serial.printf("[ITEM] S2→S1 — items:%d\n", itemCount);
-  //           publishData("item_passed");
-  //         }
-  //         break;
-  //       default:
-  //         break;                            // ignore if already WAIT_S2
-  //     }
-  //   }
-  // }
-
-  // if (s2NewDetect) {
-  //   s2NewDetect = false;
-  //   // Confirm pin is actually HIGH
-  //   if (digitalRead(SENSOR2_PIN) == HIGH) {
-  //     switch (seqState) {
-  //       case IDLE:
-  //         seqState        = WAIT_S1;       // S2 first → wait for S1
-  //         sequenceStartMs = now;
-  //         break;
-  //       case WAIT_S2:                       // S1 was first → S1→S2 complete
-  //         if (now - sequenceStartMs >= 20) {
-  //           //itemCount++;
-  //           seqState = IDLE;
-  //           Serial.printf("[ITEM] S1→S2 — items:%d\n", itemCount);
-  //           publishData("item_passed");
-  //         }
-  //         break;
-  //       default:
-  //         break;                            // ignore if already WAIT_S1
-  //     }
-  //   }
-  // }
-
-  // // ── 5. IR sensor edge log ──────────────────────────────────
-  // bool local_s1Changed = s1Changed;
-  // if (local_s1Changed) {
-  //   s1Changed = false;
-  //   Serial.println(s1State ? ">>> S1 DETECTED" : ">>> S1 clear");
-  // }
-  // bool local_s2Changed = s2Changed;
-  // if (local_s2Changed) {
-  //   s2Changed = false;
-  //   Serial.println(s2State ? ">>> S2 DETECTED" : ">>> S2 clear");
-  // }
-
-  // // ── 6. Item detection — verify pin is actually HIGH before counting ──
-  // if (s1NewDetect) {
-  //   s1NewDetect = false;
-  //   if (digitalRead(SENSOR1_PIN) == DETECTED_LEVEL) {  // confirm still detected
-  //     if (seqState == WAIT_S1 && (now - sequenceStartMs >= 20)) {
-  //      // itemCount++;
-  //       seqState = IDLE;
-  //       Serial.printf("[ITEM] S2→S1 — items:%d\n", itemCount);
-  //       publishData("item_passed");
-  //     } else if (seqState != WAIT_S1) {
-  //       seqState        = WAIT_S2;
-  //       sequenceStartMs = now;
-  //     }
-  //   }
-  // }
-
-  // if (s2NewDetect) {
-  //   s2NewDetect = false;
-  //   if (digitalRead(SENSOR2_PIN) == DETECTED_LEVEL) {  // confirm still detected
-  //     if (seqState == WAIT_S2 && (now - sequenceStartMs >= 20)) {
-  //       itemCount++;
-  //       seqState = IDLE;
-  //       Serial.printf("[ITEM] S1→S2 — items:%d\n", itemCount);
-  //       publishData("item_passed");
-  //     } //else if (seqState != WAIT_S2) {
-  //      // seqState        = WAIT_S1;
-  //     //  sequenceStartMs = now;
-  //    // }
-  //   }
-  // }
-
-  
-
-  // if run forward s1 detected and s2 wait if rub backward s1 detectes and s2 stops 
-
-  // // ── 6. Item detection — S2 (pin 32) only ──────────────────
-  // if (s2NewDetect) {
-  //   s2NewDetect = false;
-  //   unsigned long t = s2DetectMicros;
-  //   if (digitalRead(SENSOR2_PIN) == DETECTED_LEVEL &&
-  //       (now - t / 1000UL) > 500UL) {  // 500ms minimum between counts
-  //     itemCount++;
-  //     Serial.printf("[ITEM] detected — items:%d\n", itemCount);
-  //     publishData("item_passed");
-  //     s2DetectMicros = now * 1000UL;  // update last count time
-  //   }
-  // }
-
+ 
   // ── 6b. VFD RPM poll (every 500 ms) ───────────────────────
   static unsigned long lastRpmRead = 0;
   if (now - lastRpmRead >= 500) {
@@ -833,52 +636,6 @@ void loop() {
     if (motorOn) vfdReadRpm();
     else         latestRpm = 0.0f;
   }
-// SECTION 7 ADS AND 
-//  if (!adsReady) {
-//     adsReady = ads.begin(0x48);
-//     if (adsReady) {
-//       ads.setGain(GAIN_TWO);
-//       ads.startADCReading(ADS1X15_REG_CONFIG_MUX_DIFF_0_1, true);
-//       adsWindowStart = millis();
-//     }
-//   }
-
-//   if (adsReady && ads.conversionComplete()) {
-//     int16_t raw = ads.getLastConversionResults();
-//     adsRawSumSq    += (float)raw * raw;
-//     adsSampleCount += 1;
-
-//     if (now - adsWindowStart >= ADS_WINDOW_MS) {
-//       if (adsSampleCount > 0) {
-//         float rawRms   = sqrtf(adsRawSumSq / adsSampleCount);
-//         latestCurrentA = rawRms * (2.048f / 32768.0f) * 30.0f;
-//         Serial.printf("[ADS] rawRms=%.1f  cur=%.3f A\n", rawRms, latestCurrentA);
-//       }
-//       adsRawSumSq    = 0.0f;
-//       adsSampleCount = 0;
-//       adsWindowStart = now;
-//     }
-//   }
-
-// ── 7. Current reading (every 500 ms) ─────────────────────
-
-
-  // // ── 7. Current RMS (every 500ms, non-blocking) ─────────────
-  // static unsigned long lastCurrentRead = 0;
-  // if (now - lastCurrentRead >= 500) {
-  //   lastCurrentRead = now;
-  //   double sommeCarres = 0;
-  //   for (int i = 0; i < SAMPLES; i++) {
-  //     int16_t raw   = ads.readADC_Differential_0_1();
-  //     float tension = raw * ADS_MULTIPLIER;
-  //     sommeCarres  += tension * tension;
-  //   }
-  //   float vrms   = sqrt(sommeCarres / SAMPLES);
-  //   float courant = vrms * SCT_RATIO;
-  //   if (courant < 0.15f) courant = 0.0f;
-  //   latestCurrentA = (0.85f * latestCurrentA) + (0.15f * courant);
-  //   Serial.printf("[ADS] vrms=%.4f  cur=%.2f A\n", vrms, latestCurrentA);
-  // }
 
   //------------CORRECT PART----------------------------------------
 double sommeCarres = 0;
@@ -915,16 +672,7 @@ double sommeCarres = 0;
   Serial.print(" | LatestcurrentA filtre = ");
   Serial.print(latestCurrentA, 2);
   Serial.println(" A");
-//---------------------------------------------------------
-   // static unsigned long lastAdsRead = 0;
-  // if (adsReady && now - lastAdsRead >= 500) {
-  //   lastAdsRead = now;
-  //   int16_t raw = ads.readADC_Differential_0_1();
-  //   float   volts = raw * (2.048f / 32768.0f);
-  //   float   amps  = abs(volts) * 30.0f;
-  //   latestCurrentA = amps;
-  //   Serial.printf("[ADS] raw=%d  volts=%.4f  cur=%.3f A\n", raw, volts, amps);
-  // }
+
 
   // ── 8. Sequence timeout ────────────────────────────────────
   if (seqState != IDLE && (now - sequenceStartMs > MEASUREMENT_TIMEOUT_MS)) {
